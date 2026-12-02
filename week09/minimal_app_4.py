@@ -17,7 +17,13 @@ st.title("🌍 World Happiness Dashboard")
 st.caption("Source: World Happiness Report 2023 | Kaggle")
 
 # Data Ingestion
-df = pd.read_csv('../data/world_happiness_2023.csv')
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+DATA_PATH = BASE_DIR / 'week02' / 'data' / 'world_happiness_2023.csv'
+
+df = pd.read_csv(DATA_PATH)
 df.columns = ['Country','Region','Score','GDP','Social_Support',
               'Life_Expectancy','Freedom','Generosity','Corruption']
 
@@ -59,3 +65,70 @@ st.plotly_chart(fig, width='stretch')
 
 st.divider()
 st.caption("Built with Streamlit + Plotly")
+
+
+# ==========================================
+# CLASS EXERCISE: Diverging Colour Scale
+# ==========================================
+
+st.divider()
+
+st.header("GDP vs Happiness — Global Comparison")
+
+# Calculate global average happiness
+global_avg = df['Score'].mean()
+
+# Create a separate dataframe for the scatter plot
+scatter_data = filtered.copy()
+
+# Calculate deviation from global average
+scatter_data['Score_Deviation'] = (
+    scatter_data['Score'] - global_avg
+)
+
+# Calculate symmetric colour range around zero
+max_deviation = abs(scatter_data['Score_Deviation']).max()
+
+# Create scatter plot
+fig2 = px.scatter(
+    scatter_data,
+    x='GDP',
+    y='Score',
+    color='Score_Deviation',
+    hover_name='Country',
+    color_continuous_scale='RdBu_r',
+    color_continuous_midpoint=0,
+    range_color=[-max_deviation, max_deviation],
+    title='GDP per Capita vs Happiness Score',
+    labels={
+        'GDP': 'GDP per Capita',
+        'Score': 'Happiness Score',
+        'Score_Deviation': 'Deviation from Global Average'
+    },
+    template='plotly_white'
+)
+
+# Add global average reference line
+fig2.add_hline(
+    y=global_avg,
+    line_dash='dash',
+    line_color='black'
+)
+
+# Label the meaningful midpoint
+fig2.add_annotation(
+    x=0.98,
+    y=global_avg,
+    xref='paper',
+    yref='y',
+    text='Midpoint: Global Average (0 deviation)',
+    showarrow=False,
+    xanchor='right',
+    yshift=15
+)
+
+# Customize chart
+fig2.update_layout(height=600)
+
+# Display chart
+st.plotly_chart(fig2, width='stretch')
